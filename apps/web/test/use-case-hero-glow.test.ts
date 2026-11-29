@@ -23,6 +23,23 @@ const stylesheetFiles = (listing: readonly string[]): readonly string[] =>
     .filter((file) => file.endsWith(".css"))
     .toSorted((left, right) => left.localeCompare(right));
 
+const rgbaBytes = (colour: string): readonly number[] => {
+  if (colour.startsWith("#")) {
+    const hex = colour.slice(1);
+
+    const expanded =
+      hex.length === 4 ? hex.replaceAll(/[\da-f]/giu, "$&$&") : hex;
+
+    return [...expanded.matchAll(/[\da-f]{2}/giu)].map((channel) =>
+      Number.parseInt(channel[0], 16)
+    );
+  }
+
+  return [...colour.matchAll(/[\d.]+/gu)].map((channel, index) =>
+    Math.round(Number(channel[0]) * (index === 3 ? 255 : 1))
+  );
+};
+
 interface BuiltSite {
   readonly customProperties: ReadonlyMap<string, string>;
   readonly declarations: readonly Declaration[];
@@ -139,15 +156,13 @@ it.layer(NodeServices.layer)("use case glow paint order", (test) => {
                 const colour =
                   site.customProperties.get(match.groups?.name ?? "") ?? "";
 
-                return [...colour.matchAll(/[\d.]+/gu)].map((channel) =>
-                  Number(channel[0])
-                );
+                return rgbaBytes(colour);
               });
 
               expect(stops, `Glow at ${width}px`).toEqual([
-                [126, 34, 206, 0.25],
-                [192, 38, 211, 0.2],
-                [168, 85, 247, 0.25],
+                [126, 34, 206, 64],
+                [192, 38, 211, 51],
+                [168, 85, 247, 64],
               ]);
             }
 
@@ -180,13 +195,11 @@ it.layer(NodeServices.layer)("use case glow paint order", (test) => {
                 const colour =
                   site.customProperties.get(match.groups?.name ?? "") ?? "";
 
-                return [...colour.matchAll(/[\d.]+/gu)].map((channel) =>
-                  Number(channel[0])
-                );
+                return rgbaBytes(colour);
               });
 
               expect(stops, `Card at ${width}px`).toEqual([
-                [255, 255, 255, 0.05],
+                [255, 255, 255, 13],
                 [255, 255, 255, 0],
               ]);
             }
