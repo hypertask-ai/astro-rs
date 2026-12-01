@@ -274,7 +274,7 @@ const stackedCards = (h: HtmlBuilder<AppMessage>): Html =>
           .slice(0, copy.mobileTestimonialCount)
           .map((testimonial) => card(h, testimonial, true))
       ),
-      h.div([h.Class(classes(styles.dots))]),
+      h.div([h.Class(classes(styles.dots, styles.hallmarkDots))]),
     ]
   );
 

@@ -4,6 +4,8 @@ import { Effect, FileSystem, Path } from "effect";
 import { renderToString } from "foldkit/experimental/server";
 
 import { initialModel } from "../src/client/app/index.js";
+import { testimonialIdaPath } from "../src/features/testimonial-ida/copy.js";
+import { view as idaView } from "../src/features/testimonial-ida/index.js";
 import { useCasePages } from "../src/features/use-cases/copy.js";
 import { useCaseViewFor } from "../src/features/use-cases/index.js";
 import { declarationsIn, winningValue } from "./css-cascade.js";
@@ -22,6 +24,22 @@ const stylesheetFiles = (listing: readonly string[]): readonly string[] =>
   listing
     .filter((file) => file.endsWith(".css"))
     .toSorted((left, right) => left.localeCompare(right));
+
+const legacyColour = /rgba?\(\s*\d+\s*,|#[\da-f]{3,8}\b/iu;
+
+const modernStop =
+  /rgb\((?<red>\d+) (?<green>\d+) (?<blue>\d+) ?\/ ?var\((?<alpha>--[\w-]+)\)\)/gu;
+
+const stopsIn = (
+  image: string,
+  customProperties: ReadonlyMap<string, string>
+): readonly (readonly number[])[] =>
+  [...image.matchAll(modernStop)].map((match) => [
+    Number(match.groups?.red),
+    Number(match.groups?.green),
+    Number(match.groups?.blue),
+    Number(customProperties.get(match.groups?.alpha ?? "")),
+  ]);
 
 interface BuiltSite {
   readonly customProperties: ReadonlyMap<string, string>;
@@ -104,14 +122,27 @@ const renderUseCasePage = (path: string) =>
     );
   });
 
+const renderIdaPage = renderToString(
+  { init: () => ({ model: initialModel }), view: idaView },
+  { isHydratable: false }
+);
+
+const gradientPages = [
+  ...useCasePages.map((page) => ({
+    path: page.path,
+    render: renderUseCasePage(page.path),
+  })),
+  { path: testimonialIdaPath, render: renderIdaPage },
+];
+
 it.layer(NodeServices.layer)("use case glow paint order", (test) => {
-  for (const page of useCasePages) {
+  for (const page of gradientPages) {
     test.effect(
-      `${page.path} preserves the live gradient alpha after CSS compilation at both widths`,
+      `${page.path} keeps the live modern rgb gradient stops after CSS compilation at both widths`,
       () =>
-        Effect.gen(function* compareGradientAlpha() {
+        Effect.gen(function* compareGradientStops() {
           const site = yield* builtSite;
-          const rendered = yield* renderUseCasePage(page.path);
+          const rendered = yield* page.render;
           const elements = elementsIn(rendered.html);
           const glows = blurredIndexes(site, elements);
 
@@ -133,13 +164,15 @@ it.layer(NodeServices.layer)("use case glow paint order", (test) => {
                   width
                 ) ?? "";
 
-              const alphas = [
-                ...image.matchAll(/var\((?<name>--[\w-]+)\)/gu),
-              ].map((match) =>
-                Number(site.customProperties.get(match.groups?.name ?? ""))
-              );
-
-              expect(alphas, `Glow at ${width}px`).toEqual([0.25, 0.25]);
+              expect(image, `Glow at ${width}px`).not.toMatch(legacyColour);
+              expect(
+                stopsIn(image, site.customProperties),
+                `Glow at ${width}px`
+              ).toEqual([
+                [126, 34, 206, 0.25],
+                [192, 38, 211, 0.2],
+                [168, 85, 247, 0.25],
+              ]);
             }
 
             const cards = elements.filter((element) => {
@@ -165,18 +198,18 @@ it.layer(NodeServices.layer)("use case glow paint order", (test) => {
                   width
                 ) ?? "";
 
-              const name =
-                /var\((?<name>--[\w-]+)\)/u.exec(image)?.groups?.name ?? "";
-
+              expect(image, `Card at ${width}px`).not.toMatch(legacyColour);
               expect(
-                Number(site.customProperties.get(name)),
+                stopsIn(image, site.customProperties),
                 `Card at ${width}px`
-              ).toBe(0.05);
+              ).toEqual([[255, 255, 255, 0.05]]);
             }
           }
         })
     );
+  }
 
+  for (const page of useCasePages) {
     test.effect(
       `${page.path} paints its hero and closing glows above the page background`,
       () =>
