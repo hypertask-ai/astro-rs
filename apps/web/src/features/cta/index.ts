@@ -44,6 +44,7 @@ export const ctaStyles = stylex.create({
   large: {
     fontSize: { default: "16px", [desktop]: "18px" },
     fontWeight: 600,
+    lineHeight: { default: "24px", [desktop]: "28px" },
     paddingBlock: { default: "12px", [desktop]: "16px" },
     paddingInline: { default: "32px", [desktop]: "40px" },
   },
@@ -57,7 +58,7 @@ export const ctaStyles = stylex.create({
   secondary: {
     backgroundColor: {
       ":hover": "rgba(255, 255, 255, 0.1)",
-      default: "#000000",
+      default: "transparent",
     },
     borderColor: "#ffffff",
     borderStyle: "solid",

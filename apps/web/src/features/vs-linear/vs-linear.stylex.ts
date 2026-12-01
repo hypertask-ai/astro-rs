@@ -64,7 +64,7 @@ export const styles = stylex.create({
     paddingBlock: { default: "clamp(4rem, 8vw, 6.5rem)", [phone]: "3.5rem" },
   },
   ctaActions: {
-    alignItems: { default: "center", [phone]: "stretch" },
+    alignItems: "stretch",
     display: "flex",
     flexDirection: { default: "row", [phone]: "column" },
     flexWrap: "wrap",

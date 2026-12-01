@@ -21,6 +21,9 @@ export const styles = stylex.create({
     marginLeft: "4px",
     paddingRight: "10px",
   },
+  fallbackSerif: {
+    fontFamily: "Georgia, serif",
+  },
   page: {
     backgroundColor: "#000000",
     fontFamily: system,

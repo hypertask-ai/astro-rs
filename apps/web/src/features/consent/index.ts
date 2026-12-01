@@ -33,7 +33,7 @@ export const consentBanner = (
     ],
     [
       h.div(
-        [h.Class(className(styles.copy))],
+        [],
         [
           h.strong([h.Class(className(styles.copyTitle))], [bannerLabel]),
           h.p(

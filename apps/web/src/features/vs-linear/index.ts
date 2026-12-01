@@ -161,7 +161,7 @@ const comparisonTable = (h: HtmlBuilder<AppMessage>): Html =>
                             h.AriaHidden(true),
                             h.Class(classes(styles.productMark)),
                           ]),
-                          "Hypertask",
+                          " Hypertask",
                         ]
                       ),
                       h.th(
