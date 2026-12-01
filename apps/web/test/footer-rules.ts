@@ -1,4 +1,5 @@
 export interface FooterMarks {
+  readonly copyrightClasses: readonly string[];
   readonly linkClasses: readonly string[];
   readonly navClasses: readonly string[];
 }
@@ -10,14 +11,22 @@ const classesOf = (tag: string | undefined): readonly string[] =>
     .split(" ")
     .filter((name) => name.length > 0);
 
+const tagAfter = (
+  html: string,
+  from: number,
+  pattern: RegExp
+): string | undefined =>
+  from === -1 ? undefined : pattern.exec(html.slice(from))?.[0];
+
 export const footerMarks = (html: string): FooterMarks => {
   const navTag = /<nav\b[^>]*aria-label="Footer"[^>]*>/u.exec(html)?.[0];
   const navStart = navTag === undefined ? -1 : html.indexOf(navTag);
-
-  const linkTag =
-    navStart < 0 ? undefined : /<a\b[^>]*>/u.exec(html.slice(navStart))?.[0];
+  const linkTag = tagAfter(html, navStart, /<a\b[^>]*>/u);
+  const navEnd = html.indexOf("</nav>", navStart);
+  const copyrightTag = tagAfter(html, navEnd, /<div\b[^>]*>/u);
 
   return {
+    copyrightClasses: classesOf(copyrightTag),
     linkClasses: classesOf(linkTag),
     navClasses: classesOf(navTag),
   };
@@ -86,6 +95,11 @@ export const footerRowGaps = (
         .flatMap((value) => pixels(firstToken(value)) ?? [])
     ),
   ].toSorted((left, right) => left - right);
+
+export const footerCopyrightLineHeight = (
+  css: string,
+  copyrightClasses: readonly string[]
+): number | undefined => firstPixels(css, copyrightClasses, "line-height");
 
 export const footerPhoneRowGap = (
   css: string,
