@@ -11,6 +11,9 @@ const addresses = [
   "blog/linear-alternative/index.html",
 ];
 
+const breadcrumbNodes =
+  /^<a\b[^>]*>(?<home>[^<]*)<\/a>(?<spaceAfterHome>\s*)<span\b[^>]*>(?<separator>[^<]*)<\/span>(?<spaceAfterSeparator>\s*)<a\b[^>]*>(?<blog>[^<]*)<\/a>$/u;
+
 const builtSite = Effect.gen(function* readBandPages() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -49,9 +52,19 @@ it.layer(NodeServices.layer)("shared mobile parity bands", (test) => {
             html
           )?.groups?.body ?? "";
 
+        const nodes = breadcrumbNodes.exec(breadcrumb.trim())?.groups;
+
+        expect(nodes).toBeDefined();
+
         expect(
-          breadcrumb
-            .replaceAll(/<[^>]*>/gu, "")
+          [
+            nodes?.home,
+            nodes?.spaceAfterHome,
+            nodes?.separator,
+            nodes?.spaceAfterSeparator,
+            nodes?.blog,
+          ]
+            .join("")
             .replaceAll(/\s+/gu, " ")
             .trim()
         ).toBe("Home / Blog");
