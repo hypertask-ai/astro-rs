@@ -6,7 +6,8 @@ import { renderToString } from "foldkit/experimental/server";
 import { initialModel } from "../src/client/app/index.js";
 import { view } from "../src/features/hallmark/index.js";
 import { declarationsIn, winningValue } from "./css-cascade.js";
-import { ancestorsOf, elementsIn } from "./html-tree.js";
+import { ancestorsOf, childrenOf, elementsIn } from "./html-tree.js";
+import type { Element } from "./html-tree.js";
 
 const stylesheetDeclarations = Effect.gen(function* readBuiltStylesheets() {
   const fs = yield* FileSystem.FileSystem;
@@ -100,9 +101,9 @@ it.layer(NodeServices.layer)("Hallmark testimonial layout", (test) => {
   );
 
   test.effect(
-    "contains the last phone card margin without changing desktop columns",
+    "keeps the live dots row height under the phone cards and hides it on desktop",
     () =>
-      Effect.gen(function* checkStackMargins() {
+      Effect.gen(function* checkPhoneDotsRow() {
         const declarations = yield* stylesheetDeclarations;
         const rendered = yield* renderedPage;
         const elements = elementsIn(rendered.html);
@@ -123,22 +124,31 @@ it.layer(NodeServices.layer)("Hallmark testimonial layout", (test) => {
         expect(stack).toBeDefined();
         expect(region).toBeDefined();
 
+        const dots = childrenOf(elements, stack?.parent).at(-1);
+
+        expect(dots).toBeDefined();
+        expect(dots).not.toBe(stack);
+
         for (const width of [390, 767, 768, 1440]) {
+          const value = (element: Element | undefined, property: string) =>
+            winningValue(declarations, element?.classes ?? [], property, width);
+
           expect(
-            winningValue(
-              declarations,
-              card?.classes ?? [],
-              "margin-bottom",
-              width
-            ),
+            value(card, "margin-bottom"),
             `Last card margin at ${width}px`
           ).toBe("1.5rem");
           expect(
-            winningValue(declarations, stack?.classes ?? [], "display", width),
-            `Last card margin containment at ${width}px`
-          ).toBe("flow-root");
+            value(stack, "display") ?? "block",
+            `Stack box at ${width}px`
+          ).toBe("block");
+          expect(value(dots, "margin-top"), `Dots gap at ${width}px`).toBe(
+            "2.5rem"
+          );
+          expect(value(dots, "height"), `Dots row at ${width}px`).toBe(
+            "1.5rem"
+          );
           expect(
-            winningValue(declarations, region?.classes ?? [], "display", width),
+            value(region, "display"),
             `Stack visibility at ${width}px`
           ).toBe(width < 768 ? "block" : "none");
         }

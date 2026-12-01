@@ -4,6 +4,8 @@ import { Effect, FileSystem, Path } from "effect";
 import { renderToString } from "foldkit/experimental/server";
 
 import { initialModel } from "../src/client/app/index.js";
+import { testimonialIdaPath } from "../src/features/testimonial-ida/copy.js";
+import { view as idaView } from "../src/features/testimonial-ida/index.js";
 import { useCasePages } from "../src/features/use-cases/copy.js";
 import { useCaseViewFor } from "../src/features/use-cases/index.js";
 import { declarationsIn, winningValue } from "./css-cascade.js";
@@ -23,22 +25,21 @@ const stylesheetFiles = (listing: readonly string[]): readonly string[] =>
     .filter((file) => file.endsWith(".css"))
     .toSorted((left, right) => left.localeCompare(right));
 
-const rgbaBytes = (colour: string): readonly number[] => {
-  if (colour.startsWith("#")) {
-    const hex = colour.slice(1);
+const legacyColour = /rgba?\(\s*\d+\s*,|#[\da-f]{3,8}\b/iu;
 
-    const expanded =
-      hex.length === 4 ? hex.replaceAll(/[\da-f]/giu, "$&$&") : hex;
+const modernStop =
+  /rgb\((?<red>\d+) (?<green>\d+) (?<blue>\d+) ?\/ ?var\((?<alpha>--[\w-]+)\)\)/gu;
 
-    return [...expanded.matchAll(/[\da-f]{2}/giu)].map((channel) =>
-      Number.parseInt(channel[0], 16)
-    );
-  }
-
-  return [...colour.matchAll(/[\d.]+/gu)].map((channel, index) =>
-    Math.round(Number(channel[0]) * (index === 3 ? 255 : 1))
-  );
-};
+const stopsIn = (
+  image: string,
+  customProperties: ReadonlyMap<string, string>
+): readonly (readonly number[])[] =>
+  [...image.matchAll(modernStop)].map((match) => [
+    Number(match.groups?.red),
+    Number(match.groups?.green),
+    Number(match.groups?.blue),
+    Number(customProperties.get(match.groups?.alpha ?? "")),
+  ]);
 
 interface BuiltSite {
   readonly customProperties: ReadonlyMap<string, string>;
@@ -121,14 +122,27 @@ const renderUseCasePage = (path: string) =>
     );
   });
 
+const renderIdaPage = renderToString(
+  { init: () => ({ model: initialModel }), view: idaView },
+  { isHydratable: false }
+);
+
+const gradientPages = [
+  ...useCasePages.map((page) => ({
+    path: page.path,
+    render: renderUseCasePage(page.path),
+  })),
+  { path: testimonialIdaPath, render: renderIdaPage },
+];
+
 it.layer(NodeServices.layer)("use case glow paint order", (test) => {
-  for (const page of useCasePages) {
+  for (const page of gradientPages) {
     test.effect(
-      `${page.path} preserves every live gradient colour stop after CSS compilation at both widths`,
+      `${page.path} keeps the live modern rgb gradient stops after CSS compilation at both widths`,
       () =>
-        Effect.gen(function* compareGradientAlpha() {
+        Effect.gen(function* compareGradientStops() {
           const site = yield* builtSite;
-          const rendered = yield* renderUseCasePage(page.path);
+          const rendered = yield* page.render;
           const elements = elementsIn(rendered.html);
           const glows = blurredIndexes(site, elements);
 
@@ -150,19 +164,14 @@ it.layer(NodeServices.layer)("use case glow paint order", (test) => {
                   width
                 ) ?? "";
 
-              const stops = [
-                ...image.matchAll(/var\((?<name>--[\w-]+)\)/gu),
-              ].map((match) => {
-                const colour =
-                  site.customProperties.get(match.groups?.name ?? "") ?? "";
-
-                return rgbaBytes(colour);
-              });
-
-              expect(stops, `Glow at ${width}px`).toEqual([
-                [126, 34, 206, 64],
-                [192, 38, 211, 51],
-                [168, 85, 247, 64],
+              expect(image, `Glow at ${width}px`).not.toMatch(legacyColour);
+              expect(
+                stopsIn(image, site.customProperties),
+                `Glow at ${width}px`
+              ).toEqual([
+                [126, 34, 206, 0.25],
+                [192, 38, 211, 0.2],
+                [168, 85, 247, 0.25],
               ]);
             }
 
@@ -189,24 +198,18 @@ it.layer(NodeServices.layer)("use case glow paint order", (test) => {
                   width
                 ) ?? "";
 
-              const stops = [
-                ...image.matchAll(/var\((?<name>--[\w-]+)\)/gu),
-              ].map((match) => {
-                const colour =
-                  site.customProperties.get(match.groups?.name ?? "") ?? "";
-
-                return rgbaBytes(colour);
-              });
-
-              expect(stops, `Card at ${width}px`).toEqual([
-                [255, 255, 255, 13],
-                [255, 255, 255, 0],
-              ]);
+              expect(image, `Card at ${width}px`).not.toMatch(legacyColour);
+              expect(
+                stopsIn(image, site.customProperties),
+                `Card at ${width}px`
+              ).toEqual([[255, 255, 255, 0.05]]);
             }
           }
         })
     );
+  }
 
+  for (const page of useCasePages) {
     test.effect(
       `${page.path} paints its hero and closing glows above the page background`,
       () =>

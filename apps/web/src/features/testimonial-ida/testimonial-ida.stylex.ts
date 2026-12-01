@@ -1,5 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
+import { gradientAlpha } from "../tokens.stylex.js";
+
 const sm = "@media (min-width: 640px)";
 
 const md = "@media (min-width: 768px)";
@@ -34,6 +36,8 @@ const imageOverlayFirst =
 const imageOverlaySecond =
   "radial-gradient(120% 70% at 100% 100%, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.0) 70%), linear-gradient(300deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.25) 35%, rgba(0,0,0,0.0) 70%), radial-gradient(60% 45% at 100% 0%, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.0) 80%)";
 
+const glow = `linear-gradient(to right, rgb(126 34 206 / ${gradientAlpha.glow}), rgb(192 38 211 / ${gradientAlpha.glowVia}), rgb(168 85 247 / ${gradientAlpha.glow}))`;
+
 const systemFontStack =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
@@ -64,8 +68,7 @@ export const styles = stylex.create({
     maxWidth: "48rem",
   },
   bottomCard: {
-    backgroundImage:
-      "linear-gradient(to bottom, rgba(255, 255, 255, 0.05), transparent)",
+    backgroundImage: `linear-gradient(to bottom, rgb(255 255 255 / ${gradientAlpha.card}), transparent)`,
     borderColor: cardBorder,
     borderRadius: "0.75rem",
     borderStyle: "solid",
@@ -76,8 +79,7 @@ export const styles = stylex.create({
     zIndex: 1,
   },
   bottomGlow: {
-    backgroundImage:
-      "linear-gradient(to right, rgba(126, 34, 206, 0.25), rgba(192, 38, 211, 0.2), rgba(168, 85, 247, 0.25))",
+    backgroundImage: glow,
     borderRadius: "1.5rem",
     filter: "blur(64px)",
     height: "16rem",
@@ -205,8 +207,7 @@ export const styles = stylex.create({
     width: "100%",
   },
   heroGlow: {
-    backgroundImage:
-      "linear-gradient(to right, rgba(126, 34, 206, 0.25), rgba(192, 38, 211, 0.2), rgba(168, 85, 247, 0.25))",
+    backgroundImage: glow,
     borderRadius: "9999px",
     filter: "blur(64px)",
     height: "420px",

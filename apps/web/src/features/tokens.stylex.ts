@@ -16,3 +16,9 @@ export const site = stylex.defineVars({
   overlay: "rgba(255, 255, 255, 0.1)",
   text: "#fafafa",
 });
+
+export const gradientAlpha = stylex.defineVars({
+  card: "0.05",
+  glow: "0.25",
+  glowVia: "0.2",
+});

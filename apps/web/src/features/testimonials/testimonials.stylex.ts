@@ -223,6 +223,9 @@ export const styles = stylex.create({
   hallmarkCardText: {
     lineHeight: { default: "1.5rem", [tabletUp]: "1.75rem" },
   },
+  hallmarkDots: {
+    height: "1.5rem",
+  },
   hallmarkLede: {
     lineHeight: "1.75rem",
   },
@@ -231,9 +234,6 @@ export const styles = stylex.create({
   },
   hallmarkRole: {
     lineHeight: "1.25rem",
-  },
-  hallmarkStack: {
-    display: "flow-root",
   },
   hallmarkTitle: {
     fontFamily: "'Space Grotesk', ui-sans-serif, system-ui, sans-serif",
