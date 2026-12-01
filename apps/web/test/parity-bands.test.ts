@@ -8,6 +8,11 @@ import { customPropertiesIn, resolveColour } from "./css-paint.js";
 import { ancestorsOf, elementsIn } from "./html-tree.js";
 import type { Element } from "./html-tree.js";
 
+const fullyTransparent = /^(?:transparent|#0000|#0000{6}|rgba\(0,0,0,0\))$/u;
+
+const isFullyTransparent = (colour: string | undefined): boolean =>
+  fullyTransparent.test((colour ?? "").replaceAll(/\s+/gu, "").toLowerCase());
+
 const pageFiles = [
   "index.html",
   "about/index.html",
@@ -308,17 +313,18 @@ it.layer(NodeServices.layer)("stable live parity bands", (test) => {
         expect(parent).toBeDefined();
 
         for (const width of [390, 1440]) {
+          const background = winningValue(
+            site.declarations,
+            link.classes,
+            "background-color",
+            width
+          );
+
           expect(
             winningValue(site.declarations, link.classes, "line-height", width)
           ).toBe(width >= 1024 ? "28px" : "24px");
-          expect(
-            winningValue(
-              site.declarations,
-              link.classes,
-              "background-color",
-              width
-            )
-          ).toBe("transparent");
+          expect(background).toBeDefined();
+          expect(isFullyTransparent(background)).toBe(true);
           expect(
             winningValue(
               site.declarations,
