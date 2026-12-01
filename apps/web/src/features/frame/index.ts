@@ -275,7 +275,12 @@ const header = (
                   h.Class(classes(headerStyles.hamburger)),
                   h.OnClick(Message.ToggledMenu()),
                 ],
-                [model.menuOpen ? menuOpenGlyph : menuClosedGlyph]
+                [
+                  h.span(
+                    [h.Class(classes(headerStyles.hamburgerGlyph))],
+                    [model.menuOpen ? menuOpenGlyph : menuClosedGlyph]
+                  ),
+                ]
               ),
             ]
           ),

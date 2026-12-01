@@ -7,7 +7,7 @@ import { elementsIn } from "./html-tree.js";
 
 const addresses = [
   "index.html",
-  "blog/tags/mcp/index.html",
+  "blog/tags/accountability/index.html",
   "blog/linear-alternative/index.html",
 ];
 
