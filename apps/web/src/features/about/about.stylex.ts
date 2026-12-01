@@ -28,6 +28,7 @@ export const styles = stylex.create({
     transitionProperty: "background-color, color",
   },
   heading: {
+    color: "#ffffff",
     fontSize: "48px",
     fontWeight: 600,
     lineHeight: "54px",

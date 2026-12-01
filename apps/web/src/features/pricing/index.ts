@@ -41,7 +41,8 @@ const billingPeriod = (
 const plan = (
   model: AppModel,
   h: HtmlBuilder<AppMessage>,
-  contents: PricingPlan
+  contents: PricingPlan,
+  fallbackSerif: boolean
 ): Html =>
   h.div(
     [h.Class(classes(styles.plan, contents.featured && styles.planFeatured))],
@@ -51,7 +52,11 @@ const plan = (
         : [h.span([h.Class(classes(styles.planTag))], [contents.tag])]),
       h.p([h.Class(classes(styles.planName))], [contents.name]),
       h.div(
-        [h.Class(classes(styles.planPrice))],
+        [
+          h.Class(
+            classes(styles.planPrice, fallbackSerif && styles.fallbackSerif)
+          ),
+        ],
         [contents.price[model.billingPeriod]]
       ),
       h.p([h.Class(classes(styles.planUnit))], [contents.unit]),
@@ -85,7 +90,8 @@ const plan = (
 
 export const pricingModule = (
   model: AppModel,
-  h: HtmlBuilder<AppMessage>
+  h: HtmlBuilder<AppMessage>,
+  fallbackSerif = false
 ): Html =>
   h.section(
     [h.Class(classes(styles.pricingModule))],
@@ -93,7 +99,17 @@ export const pricingModule = (
       h.div(
         [h.Class(classes(styles.pricingWrap, styles.pricingHero))],
         [
-          h.h1([h.Class(classes(styles.pricingTitle))], [copy.pricingTitle]),
+          h.h1(
+            [
+              h.Class(
+                classes(
+                  styles.pricingTitle,
+                  fallbackSerif && styles.fallbackSerif
+                )
+              ),
+            ],
+            [copy.pricingTitle]
+          ),
           h.div(
             [
               h.Role("group"),
@@ -109,7 +125,9 @@ export const pricingModule = (
         [
           h.div(
             [h.Class(classes(styles.plans))],
-            copy.pricingPlans.map((contents) => plan(model, h, contents))
+            copy.pricingPlans.map((contents) =>
+              plan(model, h, contents, fallbackSerif)
+            )
           ),
         ]
       ),

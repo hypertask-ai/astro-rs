@@ -51,10 +51,8 @@ export const styles = stylex.create({
     right: "16px",
     zIndex: 100,
   },
-  copy: {
-    color: "#ffffff99",
-  },
   copyText: {
+    color: "#ffffff99",
     marginBlock: "4px 12px",
   },
   copyTitle: {

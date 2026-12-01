@@ -17,7 +17,6 @@ export const frameStyles = stylex.create({
     flexGrow: 1,
   },
   shell: {
-    backgroundColor: site.background,
     color: site.text,
     display: "flex",
     flexDirection: "column",
@@ -85,7 +84,6 @@ export const headerStyles = stylex.create({
     lineHeight: "20px",
     paddingBlock: "8px",
     paddingInline: "16px",
-    position: "relative",
     textDecoration: "none",
     transitionDuration: "150ms",
     transitionProperty: "background-color, color",
@@ -96,6 +94,7 @@ export const headerStyles = stylex.create({
     borderStyle: "solid",
     borderWidth: "1px",
     color: "#ffffff",
+    position: "relative",
   },
   buttonGhostHome: {
     borderWidth: 0,

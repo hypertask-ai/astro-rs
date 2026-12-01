@@ -106,7 +106,7 @@ export const styles = stylex.create({
     inset: 0,
     pointerEvents: "none",
     position: "absolute",
-    zIndex: 0,
+    zIndex: -10,
   },
   ctaHero: {
     fontSize: { default: "14px", [min1024]: "16px" },
@@ -218,17 +218,15 @@ export const styles = stylex.create({
     inset: 0,
     pointerEvents: "none",
     position: "absolute",
-    zIndex: 0,
+    zIndex: -10,
   },
   heroInner: {
     alignItems: "center",
     display: "flex",
     flexDirection: "column",
     gap: { default: "24px", [min1024]: "32px" },
-    position: "relative",
     textAlign: "center",
     width: "100%",
-    zIndex: 1,
   },
   heroLede: {
     color: site.text,

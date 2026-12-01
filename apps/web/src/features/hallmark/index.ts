@@ -456,7 +456,7 @@ export const view = (
           ),
           h.div(
             [h.Class(withReveal(classes(styles.sectionRule)))],
-            [pricingModule(model, h)]
+            [pricingModule(model, h, true)]
           ),
           final(h),
         ]
