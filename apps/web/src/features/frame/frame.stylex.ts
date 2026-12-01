@@ -309,6 +309,7 @@ export const menuStyles = stylex.create({
 export const footerStyles = stylex.create({
   copyright: {
     fontSize: "12px",
+    lineHeight: "16px",
     opacity: 0.6,
   },
   copyrightHome: {
