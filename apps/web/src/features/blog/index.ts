@@ -385,7 +385,9 @@ const breadcrumb = (h: HtmlBuilder<AppMessage>): Html =>
         [h.Href(homeHref), h.Class(classes(styles.breadcrumbLink))],
         ["Home"]
       ),
+      " ",
       h.span([h.Class(classes(styles.breadcrumbSeparator))], ["/"]),
+      " ",
       h.a(
         [h.Href(blogHref), h.Class(classes(styles.breadcrumbLink))],
         ["Blog"]

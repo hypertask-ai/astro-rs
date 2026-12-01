@@ -566,7 +566,7 @@ export const styles = stylex.create({
     width: "100%",
   },
   tableBodyRow: {
-    borderBlockEndColor: border10,
+    borderBlockEndColor: "#374151",
     borderBlockEndStyle: "solid",
     borderBlockEndWidth: "1px",
   },
@@ -576,6 +576,7 @@ export const styles = stylex.create({
   tableCell: {
     paddingBlock: "0.5714286em",
     paddingInline: "0.5714286em",
+    textAlign: "start",
     verticalAlign: "baseline",
   },
   tableCellFirst: {
@@ -595,6 +596,7 @@ export const styles = stylex.create({
     paddingBlockEnd: "0.5714286em",
     paddingBlockStart: "1px",
     paddingInline: "0.5714286em",
+    textAlign: "start",
     verticalAlign: "bottom",
   },
   tag: {

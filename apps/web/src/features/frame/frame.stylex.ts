@@ -144,9 +144,15 @@ export const headerStyles = stylex.create({
     borderWidth: 0,
     color: "#ffffff",
     cursor: "pointer",
-    fontSize: { default: "1.25rem", [tablet]: "1.5rem" },
-    lineHeight: 1.33,
+    fontFamily: "inherit",
+    fontSize: "inherit",
+    fontWeight: "inherit",
+    lineHeight: "inherit",
     padding: "8px",
+  },
+  hamburgerGlyph: {
+    fontSize: { default: "1.25rem", [tablet]: "1.5rem" },
+    lineHeight: { default: "28px", [tablet]: "32px" },
   },
   hint: {
     alignItems: "center",

@@ -113,7 +113,8 @@ export const styles = stylex.create({
     display: "flex",
     minHeight: "56px",
     paddingBlock: 0,
-    paddingInline: "12px 14px",
+    paddingInlineEnd: "12px",
+    paddingInlineStart: "14px",
   },
   hero: {
     paddingTop: { default: "104px", [phone]: "56px" },
