@@ -5,9 +5,11 @@ import { setTimeout as delay } from "node:timers/promises";
 
 import { Schema } from "effect";
 
+import { normalizeSiteBasePath } from "../apps/web/src/site-base-path.ts";
+
 const origin = "https://hypertask.ai";
 
-const previewBasePath = "/ratstack";
+const basePath = normalizeSiteBasePath(process.env.SITE_BASE_PATH);
 
 const attempts = 12;
 
@@ -29,6 +31,8 @@ const AnswerSchema = Schema.Struct({
 
 type Answer = typeof AnswerSchema.Type;
 
+type PublishedAnswer = Answer & { readonly indexable: boolean };
+
 const decodeAnswer = Schema.decodeUnknownSync(
   Schema.fromJsonString(AnswerSchema)
 );
@@ -36,17 +40,21 @@ const decodeAnswer = Schema.decodeUnknownSync(
 const noindex = (answer: Answer): boolean =>
   (answer.robots ?? "").includes("noindex");
 
-const settled = (answer: Answer): boolean =>
-  answer.status === 200 && noindex(answer);
+const settled = (answer: PublishedAnswer, expectedTitle: string): boolean =>
+  answer.status === 200 &&
+  (basePath === ""
+    ? !noindex(answer) && answer.indexable && answer.title === expectedTitle
+    : noindex(answer));
 
 // @effect-diagnostics-next-line asyncFunction:off -- This script awaits live HTTP answers outside any Effect runtime.
-const get = async (address: string): Promise<Answer> => {
+const get = async (address: string): Promise<PublishedAnswer> => {
   // @effect-diagnostics-next-line globalFetch:off -- This publish check fetches live addresses outside an Effect runtime, as rat-stack's other Node tools do.
   const response = await fetch(address, { redirect: "follow" });
   const body = await response.text();
   const title = /<title>(?<title>[^<]*)<\/title>/u.exec(body)?.groups?.title;
 
   return {
+    indexable: body.includes('<meta name="robots" content="index, follow">'),
     robots: response.headers.get("x-robots-tag"),
     status: response.status,
     title: title ?? "",
@@ -54,16 +62,20 @@ const get = async (address: string): Promise<Answer> => {
 };
 
 // @effect-diagnostics-next-line asyncFunction:off -- This script awaits live HTTP answers outside any Effect runtime.
-const probe = async (address: string, remaining: number): Promise<Answer> => {
+const probe = async (
+  address: string,
+  remaining: number,
+  expectedTitle: string
+): Promise<PublishedAnswer> => {
   const answer = await get(address);
 
-  if (settled(answer) || remaining <= 1) {
+  if (settled(answer, expectedTitle) || remaining <= 1) {
     return answer;
   }
 
   await delay(waitMilliseconds);
 
-  return await probe(address, remaining - 1);
+  return await probe(address, remaining - 1, expectedTitle);
 };
 
 const walk = (current: string): readonly string[] =>
@@ -74,7 +86,7 @@ const walk = (current: string): readonly string[] =>
   });
 
 const publishedAddress = (root: string, file: string): string =>
-  `${previewBasePath}/${path.relative(root, file).split(path.sep).join("/")}`;
+  `${basePath}/${path.relative(root, file).split(path.sep).join("/")}`;
 
 const publishedFiles = (directory: string): readonly string[] =>
   walk(directory)
@@ -104,7 +116,9 @@ const extraAddresses = (directory: string): readonly string[] => {
     return found === undefined ? [] : [found];
   });
 
-  return [...new Set([...picked, ...files])].slice(0, 3);
+  return basePath === ""
+    ? picked
+    : [...new Set([...picked, ...files])].slice(0, 3);
 };
 
 const reportPublished = (
@@ -113,6 +127,18 @@ const reportPublished = (
 ): readonly string[] => {
   if (answer.status !== 200) {
     return [`${address} answered ${answer.status} instead of 200.`];
+  }
+
+  if (basePath === "") {
+    if (noindex(answer)) {
+      return [
+        `${address} answered with the X-Robots-Tag noindex header, so the live site would be excluded from search.`,
+      ];
+    }
+
+    log(`${address} answered 200 without the noindex header.`);
+
+    return [];
   }
 
   if (noindex(answer)) {
@@ -146,22 +172,42 @@ if (mode === "record") {
   const baseline = decodeAnswer(readFileSync(baselinePath, "utf-8"));
   const failures: string[] = [];
 
-  const preview = `${origin}${previewBasePath}`;
-  const live = await probe(preview, attempts);
+  const homes =
+    basePath === ""
+      ? [`${origin}/`, "https://www.hypertask.ai/"]
+      : [`${origin}${basePath}`];
 
-  failures.push(...reportPublished(preview, live));
+  const homeAnswers = await Promise.all(
+    homes.map((address) => probe(address, attempts, expectedTitle))
+  );
 
-  if (live.title !== expectedTitle) {
-    failures.push(
-      `${preview} answered the title ${JSON.stringify(live.title)} instead of ${JSON.stringify(expectedTitle)}.`
-    );
+  for (const [index, address] of homes.entries()) {
+    const answer = homeAnswers[index];
+
+    if (answer !== undefined) {
+      failures.push(...reportPublished(address, answer));
+
+      if (answer.title !== expectedTitle) {
+        failures.push(
+          `${address} answered the title ${JSON.stringify(answer.title)} instead of ${JSON.stringify(expectedTitle)}.`
+        );
+      }
+
+      if (basePath === "" && !answer.indexable) {
+        failures.push(
+          `${address} answered without the index, follow robots meta tag, so the live home page is not marked indexable.`
+        );
+      }
+    }
   }
 
   const extra = extraAddresses(directory);
 
   if (extra.length < 3) {
     failures.push(
-      `${directory} holds fewer than three published files, so three addresses under ${previewBasePath} cannot be checked. Fix: build the site before this check.`
+      basePath === ""
+        ? `${directory} is missing a published XML/text, CSS or JavaScript asset. The live check needs one of each kind. Fix: build the site before this check.`
+        : `${directory} holds fewer than three published files, so three addresses under ${basePath} cannot be checked. Fix: build the site before this check.`
     );
   }
 
@@ -177,24 +223,65 @@ if (mode === "record") {
     }
   }
 
-  const old = await get(`${origin}/`);
+  if (basePath === "") {
+    const routes = [
+      "/pricing/",
+      "/about/",
+      "/blog/",
+      "/install",
+      "/robots.txt",
+      "/sitemap-index.xml",
+    ];
 
-  if (old.status !== baseline.status) {
-    failures.push(
-      `${origin}/ answered ${old.status} instead of the ${baseline.status} it answered before the deploy.`
+    const routeAnswers = await Promise.all(
+      routes.map((route) => get(`${origin}${route}`))
     );
-  }
 
-  if (old.title !== baseline.title) {
-    failures.push(
-      `${origin}/ answered the title ${JSON.stringify(old.title)} instead of the ${JSON.stringify(baseline.title)} it answered before the deploy.`
-    );
+    for (const [index, route] of routes.entries()) {
+      const address = `${origin}${route}`;
+      const answer = routeAnswers[index];
+
+      if (answer !== undefined) {
+        failures.push(...reportPublished(address, answer));
+      }
+    }
+
+    // @effect-diagnostics-next-line globalFetch:off -- This publish check inspects the live redirect without following it outside an Effect runtime.
+    const redirect = await fetch(`${origin}/features`, {
+      redirect: "manual",
+    });
+
+    if (
+      redirect.status !== 301 ||
+      !(redirect.headers.get("location") ?? "").endsWith("/")
+    ) {
+      failures.push(
+        `${origin}/features answered ${redirect.status} with location ${JSON.stringify(redirect.headers.get("location"))} instead of a 301 redirect ending in /.`
+      );
+    }
+  } else {
+    const old = await get(`${origin}/`);
+
+    if (old.status !== baseline.status) {
+      failures.push(
+        `${origin}/ answered ${old.status} instead of the ${baseline.status} it answered before the deploy.`
+      );
+    }
+
+    if (old.title !== baseline.title) {
+      failures.push(
+        `${origin}/ answered the title ${JSON.stringify(old.title)} instead of the ${JSON.stringify(baseline.title)} it answered before the deploy.`
+      );
+    }
+
+    if (failures.length === 0) {
+      log(
+        `${origin}/ still answers ${old.status} with the title it answered before the deploy.`
+      );
+    }
   }
 
   if (failures.length === 0) {
-    log(
-      `${origin}/ still answers ${old.status} with the title it answered before the deploy.`
-    );
     log("The publish smoke check passed.");
   } else {
     for (const failure of failures) {
