@@ -1,4 +1,4 @@
-name: Publish hypertask.ai/ratstack
+name: Publish live hypertask.ai and www.hypertask.ai
 
 on:
   push:
@@ -14,12 +14,12 @@ concurrency:
 
 jobs:
   publish:
-    name: Publish the new site at hypertask.ai/ratstack
+    name: Publish the live site at hypertask.ai and www.hypertask.ai
     environment: ratstack-publish
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE_BASE_PATH: /ratstack
+      SITE_BASE_PATH: ""
     steps:
       - name: Require the Cloudflare deploy secrets
         env:
@@ -52,14 +52,14 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Record the old site answer before the deploy
         run: node scripts/publish-smoke.ts record .rat/publish/baseline.json
-      - name: Build the site under /ratstack
+      - name: Build the live site at the origin root
         run: pnpm build
-      - name: Check every same-site URL stays under /ratstack
+      - name: Check same-site URLs for the live build
         run: node scripts/check-base-path.ts apps/web/dist/client
-      - name: Deploy the hypertask-ratstack Worker with its one route
+      - name: Deploy the hypertask-ratstack Worker for hypertask.ai and www.hypertask.ai
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm --filter @hypertask-site/infra exec alchemy deploy --stage prod --yes
-      - name: Smoke check the live addresses
+      - name: Smoke check hypertask.ai and www.hypertask.ai
         run: node scripts/publish-smoke.ts check .rat/publish/baseline.json apps/web/dist/client "The fastest project board — Hypertask"
