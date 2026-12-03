@@ -177,21 +177,27 @@ if (mode === "record") {
       ? [`${origin}/`, "https://www.hypertask.ai/"]
       : [`${origin}${basePath}`];
 
-  for (const address of homes) {
-    const answer = await probe(address, attempts, expectedTitle);
+  const homeAnswers = await Promise.all(
+    homes.map((address) => probe(address, attempts, expectedTitle))
+  );
 
-    failures.push(...reportPublished(address, answer));
+  for (const [index, address] of homes.entries()) {
+    const answer = homeAnswers[index];
 
-    if (answer.title !== expectedTitle) {
-      failures.push(
-        `${address} answered the title ${JSON.stringify(answer.title)} instead of ${JSON.stringify(expectedTitle)}.`
-      );
-    }
+    if (answer !== undefined) {
+      failures.push(...reportPublished(address, answer));
 
-    if (basePath === "" && !answer.indexable) {
-      failures.push(
-        `${address} answered without the index, follow robots meta tag, so the live home page is not marked indexable.`
-      );
+      if (answer.title !== expectedTitle) {
+        failures.push(
+          `${address} answered the title ${JSON.stringify(answer.title)} instead of ${JSON.stringify(expectedTitle)}.`
+        );
+      }
+
+      if (basePath === "" && !answer.indexable) {
+        failures.push(
+          `${address} answered without the index, follow robots meta tag, so the live home page is not marked indexable.`
+        );
+      }
     }
   }
 
@@ -227,11 +233,17 @@ if (mode === "record") {
       "/sitemap-index.xml",
     ];
 
-    for (const route of routes) {
-      const address = `${origin}${route}`;
-      const answer = await get(address);
+    const routeAnswers = await Promise.all(
+      routes.map((route) => get(`${origin}${route}`))
+    );
 
-      failures.push(...reportPublished(address, answer));
+    for (const [index, route] of routes.entries()) {
+      const address = `${origin}${route}`;
+      const answer = routeAnswers[index];
+
+      if (answer !== undefined) {
+        failures.push(...reportPublished(address, answer));
+      }
     }
 
     // @effect-diagnostics-next-line globalFetch:off -- This publish check inspects the live redirect without following it outside an Effect runtime.
